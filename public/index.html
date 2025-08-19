@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Lydia AI — Matrix Avatar on Solana</title>
+  <meta name="description" content="Talk to Lydia — a Matrix-style conversational AI powering a Pump.fun Solana meme coin."/>
+  <style>
+    :root{
+      --bg:#000; --fg:#d8f5d8; --muted:#7dbb8a; --brand:#98ffb0; --border:#17ff7a; --panel:#031a0b;
+    }
+    html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:Inter,system-ui,Segoe UI,Roboto,Arial,sans-serif;}
+    a{color:var(--brand);text-decoration:none}
+    .container{max-width:1100px;margin:0 auto;padding:0 16px}
+
+    nav{position:sticky;top:0;z-index:20;background:rgba(0,0,0,.6);backdrop-filter:blur(6px);border-bottom:1px solid #0a3; }
+    nav .wrap{display:flex;align-items:center;justify-content:space-between;padding:10px 0;}
+    .logo{display:flex;align-items:center;gap:10px;color:var(--brand);font-weight:700}
+    .badge{width:34px;height:34px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--border);background:#062;box-shadow:inset 0 0 20px rgba(0,255,120,.25)}
+    .nav-links{display:flex;gap:12px;align-items:center}
+    .btn{border:1px solid var(--border);background:var(--panel);color:var(--brand);padding:8px 12px;border-radius:10px;box-shadow:0 6px 18px rgba(0,255,120,.08);font-weight:600}
+    .btn:hover{transform:translateY(-1px);background:#063}
+
+    header{position:relative;padding:60px 0 28px;background:radial-gradient(900px 420px at 50% -10%,rgba(0,255,110,.12),transparent 60%),linear-gradient(to bottom,#021506,#000)}
+    header h1{font-size:40px;line-height:1.15;margin:10px 0 12px;color:#c1ffd0;text-align:center}
+    header p{max-width:800px;margin:0 auto 16px;text-align:center;color:#b1f7c0}
+    .hero-cta{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+    .socials{display:flex;justify-content:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+    .chip{display:inline-flex;gap:8px;align-items:center;padding:8px 12px;border-radius:999px;border:1px solid var(--border);background:rgba(0,25,0,.7)}
+
+    .main{display:grid;grid-template-columns:360px 1fr;gap:18px;align-items:stretch;padding:16px 0 40px}
+    @media(max-width: 980px){ .main{grid-template-columns:1fr} }
+
+    .panel{position:relative;border:1px solid var(--border);background:rgba(0,0,0,.55);backdrop-filter:blur(6px);border-radius:14px;padding:12px;box-shadow:0 10px 24px rgba(0,255,80,.09)}
+    .panel h3{margin:6px 0 10px;color:#c8ffd5}
+    .controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+    .status{font-size:12px;color:#bdecc9;margin:6px 0}
+    .caps{max-height:150px;overflow:auto;border:1px solid var(--border);border-radius:10px;padding:8px;background:rgba(0,30,0,.35);font-size:12px}
+    .textRow{display:flex;gap:8px;margin-top:8px}
+    .input{flex:1;border:1px solid var(--border);background:#05250f;color:#c9ffd4;border-radius:10px;padding:10px 12px;font-size:14px}
+
+    .stage{position:relative;border:1px solid var(--border);border-radius:14px;overflow:hidden;min-height:460px;background:#000}
+    #canvas{display:block;width:100%;height:100%}
+
+    /* Waveform canvas */
+    #wave{
+      position:absolute; left:50%; bottom:56px; transform:translateX(-50%);
+      width:min(520px, 70%); height:90px; /* smaller waveform */
+    }
+    /* Eyes overlay */
+    .eyes{
+      position:absolute; left:50%; bottom:250px; transform:translateX(-50%);
+      display:flex; gap:120px; align-items:center; justify-content:center;
+      filter: drop-shadow(0 0 14px #17ff7a);
+    }
+    .eye{
+      width:96px; height:48px; border:3px solid #17ff7a; border-radius:48px/24px; position:relative;
+      background: radial-gradient(ellipse at center, rgba(23,255,122,.25), rgba(0,0,0,0));
+    }
+    .eye::after{ /* pupil */
+      content:""; position:absolute; left:50%; top:50%; width:14px; height:14px; border-radius:50%;
+      background:#17ff7a; transform:translate(-50%,-50%);
+    }
+    .lashes{ position:absolute; top:-8px; left:0; right:0; height:8px; display:flex; justify-content:space-between; padding:0 6px; }
+    .lashes span{ width:2px; height:8px; background:#17ff7a; transform-origin:bottom; }
+    .lashes span:nth-child(1){ transform:rotate(-18deg); }
+    .lashes span:nth-child(2){ transform:rotate(-9deg); }
+    .lashes span:nth-child(3){ transform:rotate(0); }
+    .lashes span:nth-child(4){ transform:rotate(9deg); }
+    .lashes span:nth-child(5){ transform:rotate(18deg); }
+
+    .section{padding:30px 0;border-top:1px solid #0a3;background:linear-gradient(to bottom,rgba(0,40,0,.2),rgba(0,0,0,0))}
+    .section h2{margin:0 0 14px;color:#c1ffd0;text-align:center}
+    .road{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+    .card{border:1px solid var(--border);background:rgba(0,0,0,.55);backdrop-filter:blur(4px);border-radius:12px;padding:14px}
+    .card h4{margin:0 0 6px;color:#bfffd2}
+    .card p{margin:0;color:#b6f0c4;font-size:14px}
+    footer{padding:28px 0;text-align:center;border-top:1px solid #0a3;color:#9dddb1}
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="container wrap">
+      <div class="logo"><span class="badge">LA</span> Lydia AI</div>
+      <div class="nav-links">
+        <a class="btn" href="#talk">Talk</a>
+        <a class="btn" target="_blank" rel="noopener" href="https://t.me/lydiaaicommunity">Telegram</a>
+        <a class="btn" target="_blank" rel="noopener" href="https://x.com/LydiaAi_onSol">@LydiaAi_onSol</a>
+        <a class="btn" id="buyTop" href="#" title="Add your Pump.fun link later">Buy on Pump.fun</a>
+      </div>
+    </div>
+  </nav>
+
+  <header>
+    <div class="container">
+      <h1>Talk to Lydia — The Matrix-Style AI on Solana</h1>
+      <p>The first <b>Pump.fun Solana meme coin</b> with a real AI personality. Speak to Lydia in real time — watch the visualizer mouth move while she talks.</p>
+      <div class="hero-cta">
+        <a class="btn" href="#talk" id="talkBtn">Talk to Lydia AI</a>
+        <a class="btn" id="buyBtn" href="#" title="Add your Pump.fun link later">Buy on Pump.fun</a>
+      </div>
+      <div class="socials">
+        <span class="chip">↗ Telegram: <a href="https://t.me/lydiaaicommunity" target="_blank" rel="noopener">&nbsp;lydiaaicommunity</a></span>
+        <span class="chip">𝕏: <a href="https://x.com/LydiaAi_onSol" target="_blank" rel="noopener">&nbsp;@LydiaAi_onSol</a></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main">
+    <section class="panel" id="talk">
+      <h3>Talk to Lydia</h3>
+      <div class="controls">
+        <button class="btn" id="startBtn">Start</button>
+        <button class="btn" id="stopBtn" disabled>Stop</button>
+        <button class="btn" id="muteBtn" disabled>Mute</button>
+        <button class="btn" id="beepBtn" title="Test your speakers">Test Sound</button>
+      </div>
+      <div class="status" id="status">Idle</div>
+      <div class="caps" id="captions"></div>
+</section>
+
+    <section class="stage">
+      <canvas id="canvas"></canvas>
+      <!-- Eyes + waveform window -->
+      <div class="eyes">
+        <div class="eye">
+          <div class="lashes">
+            <span></span><span></span><span></span><span></span><span></span>
+          </div>
+        </div>
+        <div class="eye">
+          <div class="lashes">
+            <span></span><span></span><span></span><span></span><span></span>
+          </div>
+        </div>
+      </div>
+      <canvas id="wave"></canvas>
+    </section>
+  </main>
+
+  <section class="section">
+    <div class="container">
+      <h2>Roadmap — Matrix Phases</h2>
+      <div class="road">
+        <div class="card">
+          <h4>Phase 1 — Boot</h4>
+          <p>Launch site & avatar, open Telegram & 𝕏, deploy initial token on Pump.fun.</p>
+        </div>
+        <div class="card">
+          <h4>Phase 2 — Sync</h4>
+          <p>Refine voice & latency, push-to-talk UX, add typed chat & captions.</p>
+        </div>
+        <div class="card">
+          <h4>Phase 3 — Growth</h4>
+          <p>Community challenges, Spaces AMAs, leaderboards, meme contests.</p>
+        </div>
+        <div class="card">
+          <h4>Phase 4 — Links</h4>
+          <p>Integrate token widgets, price badges, and Solana explorers.</p>
+        </div>
+        <div class="card">
+          <h4>Phase 5 — Mainframe</h4>
+          <p>Advanced avatar rig, viseme lip-sync, partnerships & listings.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    © 2025 Lydia AI — All rights reserved · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a>
+  </footer>
+
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
